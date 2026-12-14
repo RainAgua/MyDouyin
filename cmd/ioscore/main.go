@@ -56,6 +56,18 @@ func startCore(dataDir, cacheDir, configJSON string) (out string) {
 	}()
 	mu.Lock()
 	defer mu.Unlock()
+	// iOS does not guarantee HOME in the app process environment (sideloaded
+	// installs may lack it), but the core resolves its config dir through
+	// os.UserConfigDir, which needs $HOME. dataDir is
+	// <home>/Library/Application Support, so derive HOME from it.
+	if os.Getenv("HOME") == "" {
+		if home, ok := strings.CutSuffix(dataDir, "/Library/Application Support"); ok && home != "" {
+			os.Setenv("HOME", home)
+		}
+	}
+	if os.Getenv("TMPDIR") == "" {
+		os.Setenv("TMPDIR", cacheDir)
+	}
 	if running != nil {
 		return infoJSON(running.Info())
 	}
